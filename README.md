@@ -52,6 +52,20 @@ You can find the access credentials for WebDeploy by accessing your `SolidCP acc
 | `source-fileName`       | Yes | `MySite.Web.zip`        | `Umbraco.Web.zip` | The name of the file to be deployed |
 | `source-paramFile`       | No | `MySite.Web.SetParameters.xml`        | `""` (none) | The location of the SetParameters.xml file |
 | `source-path`       | No | `_build`        | `_build`  | The source directory for payload |
+| `stop-app-pool`     | No | `false`         | `true`    | Stop the application pool while deploying. With `false`, the site is taken offline with `app_offline.htm` instead, which does not wait for the pool to stop |
+| `batch-size-mb`     | No | `5`             | `0`       | Deploy in batches of at most this many megabytes (uncompressed), so no single request runs for long. `0` deploys in one go |
+| `verbose`           | No | `true`          | `false`   | Log Web Deploy's detailed output |
+
+### Deploying through Cloudflare
+A proxy such as Cloudflare in front of the Web Deploy server can cut off a request that runs too long. To keep every request short:
+
+```yml
+          stop-app-pool: false
+          batch-size-mb: 5
+```
+
+The site is taken offline with `app_offline.htm`, the package is sent in batches, then a final sync sends the files in the site's root, such as `web.config`, and anything left. The site comes back online when `app_offline.htm` is deleted at the end. Every Web Deploy call is logged with how long it took.
+
 ### Upgrading from v1
 v2 checks the server's certificate, so `server-computer-name` must be:
 - `https`, and
@@ -61,6 +75,8 @@ An IP address or any other name will be refused, because the certificate does no
 
 ### If a deployment fails
 The site's application pool is stopped before deploying, and started again once the deployment succeeds. If the deployment does not finish, the site stays stopped, because it could be a mix of old and new files. Re-run the deployment.
+
+With `stop-app-pool: false` or `batch-size-mb`, the site is offline through `app_offline.htm` instead, and it stays offline the same way until a deployment finishes.
 
 To go back to the previous version, re-run the workflow of the last commit that worked.
 

@@ -25,6 +25,18 @@ inputs:
     description: "The name of the file to be deployed"
     required: true
     default: 'Umbraco.Web.zip'
+  stop-app-pool:
+    description: "Stop the application pool while deploying. With false, the site is taken offline with app_offline.htm instead, which does not wait for the pool to stop"
+    required: false
+    default: 'true'
+  batch-size-mb:
+    description: "Deploy in batches of at most this many megabytes, so no single request runs for long. 0 deploys in one go"
+    required: false
+    default: '0'
+  verbose:
+    description: "Log Web Deploy's detailed output"
+    required: false
+    default: 'false'
 runs:
   using: "composite"
   steps:
@@ -36,10 +48,14 @@ runs:
         WEB_DEPLOY_SOURCE: ${{ inputs.source-path }}
         WEB_DEPLOY_PACKAGE: ${{ inputs.source-fileName }}
         WEB_DEPLOY_PARAMETERS: ${{ inputs.source-paramFile }}
+        WEB_DEPLOY_STOP_APP_POOL: ${{ inputs.stop-app-pool }}
+        WEB_DEPLOY_BATCH_SIZE_MB: ${{ inputs.batch-size-mb }}
       run: |
         . (Join-Path $env:ACTION_PATH 'Scripts/DeploymentFiles.ps1')
         $null = Get-DeploymentFiles
+        $null = Get-DeploymentOption
     - name: Stop Application Pool
+      if: inputs.stop-app-pool != 'false'
       shell: pwsh
       env:
         ACTION_PATH: ${{ github.action_path }}
@@ -47,6 +63,7 @@ runs:
         WEB_DEPLOY_COMPUTER: ${{ inputs.server-computer-name }}
         WEB_DEPLOY_USERNAME: ${{ inputs.server-username }}
         WEB_DEPLOY_PASSWORD: ${{ inputs.server-password }}
+        WEB_DEPLOY_VERBOSE: ${{ inputs.verbose }}
       run: '& (Join-Path $env:ACTION_PATH "Scripts/Set-ApplicationPool.ps1") -recycleMode StopAppPool'
     - name: Deploy Application
       shell: pwsh
@@ -59,8 +76,12 @@ runs:
         WEB_DEPLOY_SOURCE: ${{ inputs.source-path }}
         WEB_DEPLOY_PACKAGE: ${{ inputs.source-fileName }}
         WEB_DEPLOY_PARAMETERS: ${{ inputs.source-paramFile }}
+        WEB_DEPLOY_STOP_APP_POOL: ${{ inputs.stop-app-pool }}
+        WEB_DEPLOY_BATCH_SIZE_MB: ${{ inputs.batch-size-mb }}
+        WEB_DEPLOY_VERBOSE: ${{ inputs.verbose }}
       run: '& (Join-Path $env:ACTION_PATH "Scripts/Deploy-ApplicationPackage.ps1")'
     - name: Start Application Pool
+      if: inputs.stop-app-pool != 'false'
       shell: pwsh
       env:
         ACTION_PATH: ${{ github.action_path }}
@@ -68,6 +89,7 @@ runs:
         WEB_DEPLOY_COMPUTER: ${{ inputs.server-computer-name }}
         WEB_DEPLOY_USERNAME: ${{ inputs.server-username }}
         WEB_DEPLOY_PASSWORD: ${{ inputs.server-password }}
+        WEB_DEPLOY_VERBOSE: ${{ inputs.verbose }}
       run: '& (Join-Path $env:ACTION_PATH "Scripts/Set-ApplicationPool.ps1") -recycleMode StartAppPool'
 branding:
   icon: 'server'

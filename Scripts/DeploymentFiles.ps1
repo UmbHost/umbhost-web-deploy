@@ -15,3 +15,19 @@ function Get-DeploymentFiles {
 
     return [pscustomobject]@{ Package = $package; Parameters = $parameters }
 }
+
+# Reads the inputs that choose how to deploy, and fails on a value that is not allowed.
+function Get-DeploymentOption {
+    $stopAppPool = "$env:WEB_DEPLOY_STOP_APP_POOL".Trim()
+    if (-not $stopAppPool) { $stopAppPool = 'true' }
+    if ($stopAppPool -notin 'true', 'false') { throw "stop-app-pool must be true or false, not '$stopAppPool'." }
+
+    $batchText = "$env:WEB_DEPLOY_BATCH_SIZE_MB".Trim()
+    if (-not $batchText) { $batchText = '0' }
+    $batchSizeMb = 0
+    if (-not [int]::TryParse($batchText, [ref]$batchSizeMb) -or $batchSizeMb -lt 0) {
+        throw "batch-size-mb must be a whole number of megabytes, 0 or more, not '$batchText'."
+    }
+
+    return [pscustomobject]@{ StopAppPool = ($stopAppPool -eq 'true'); BatchSizeMb = $batchSizeMb }
+}

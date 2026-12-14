@@ -12,6 +12,6 @@ $exitCode = Invoke-MsDeploy @(
     '-verb:sync'
     '-source:recycleApp'
     "-dest:recycleApp=$($destination.Site),recycleMode=$recycleMode,$($destination.Connection)"
-)
+) $recycleMode
 
 if ($exitCode -ne 0) { throw "$recycleMode failed with exit code $exitCode." }
